@@ -13,7 +13,9 @@
 
 #![forbid(unsafe_code)]
 
+pub mod png;
 pub mod rng;
+pub mod screen;
 pub mod store;
 
 use qoima_core::Network;
@@ -213,6 +215,9 @@ commands:
   vault show ID [--reveal]
   vault remove ID
   wipe                           erase the keys and the vault
+  device [--card DIR] [--shots DIR] [--kdf device|test]
+                                 the device's screens and buttons, scripted
+                                 (`qoima-sim device --help`)
 
 The data lives in DIR (default: $QOIMA_SIM_DIR, else ~/.qoima-sim).
 Networks default to regtest; mainnet needs --mainnet.
@@ -250,6 +255,8 @@ pub fn run(args: &[String], io: &mut Io<'_>) -> Result<(), SimError> {
         "export-account" => export_account(&g, &mut a, io),
         "sign" => sign(&g, &mut a, io),
         "vault" => vault(&g, &mut a, io),
+        "device" if a.flag("--help") => io.print(screen::DEVICE_USAGE),
+        "device" => screen::run_device(&g, &mut a, io),
         "wipe" => {
             a.done()?;
             let mut dev = device(&g)?;

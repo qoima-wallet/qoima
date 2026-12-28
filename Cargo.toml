@@ -1,7 +1,7 @@
 [workspace]
 resolver = "3"
-members = ["crates/qoima-crypto", "crates/qoima-core", "crates/qoima-storage", "crates/qoima-transport", "crates/qoima-sim", "tools/ct-check"]
-default-members = ["crates/qoima-crypto", "crates/qoima-core", "crates/qoima-storage", "crates/qoima-transport", "crates/qoima-sim"]
+members = ["crates/qoima-crypto", "crates/qoima-core", "crates/qoima-storage", "crates/qoima-transport", "crates/qoima-sim", "crates/qoima-ui", "tools/ct-check"]
+default-members = ["crates/qoima-crypto", "crates/qoima-core", "crates/qoima-storage", "crates/qoima-transport", "crates/qoima-sim", "crates/qoima-ui"]
 
 [workspace.package]
 version = "0.1.0"

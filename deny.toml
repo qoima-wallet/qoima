@@ -1,6 +1,7 @@
 # cargo-deny: https://embarkstudios.github.io/cargo-deny/
-# The runtime graph has only qoima crates in it. Everything
-# checked here beyond that is a test oracle or tooling (dev-dependencies).
+# The runtime graph has the qoima crates, and embedded-graphics (fonts and
+# shapes) for the device screens in qoima-ui. Everything else checked
+# here is a test oracle or tooling (dev-dependencies).
 
 [graph]
 all-features = true

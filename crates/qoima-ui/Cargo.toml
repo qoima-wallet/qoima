@@ -1,0 +1,25 @@
+[package]
+name = "qoima-ui"
+description = "Screens and buttons of the qoima device: the flow, the input state machine and the drawing, shared by the firmware and the simulator"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+qoima-crypto = { path = "../qoima-crypto", version = "0.1.0", features = ["alloc"] }
+qoima-core = { path = "../qoima-core", version = "0.1.0" }
+qoima-storage = { path = "../qoima-storage", version = "0.1.0" }
+qoima-transport = { path = "../qoima-transport", version = "0.1.0" }
+# Drawing only: fonts, text layout and primitives. Never used for crypto.
+embedded-graphics = "0.8.2"
+
+[lints]
+workspace = true
+
+[dev-dependencies]
+png = "0.18.0"
+proptest = "1.11.0"
+# An independent QR reader for the rendered frames.
+rqrr = { version = "0.11.0", default-features = false }

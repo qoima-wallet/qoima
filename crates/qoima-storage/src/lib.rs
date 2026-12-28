@@ -32,5 +32,5 @@ pub mod flash;
 pub mod format;
 pub mod otp;
 
-pub use device::{Device, Error, Slot, Store, Unlocked};
+pub use device::{Device, Error, Session, Slot, Store, Unlocked};
 pub use entry::{Entry, Kind, Text};

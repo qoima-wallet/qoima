@@ -320,6 +320,35 @@ pub struct Unlocked<'a, S: Store> {
     dek: Zeroizing<[u8; 32]>,
 }
 
+/// The data key of an unlocked device, without the borrow of the device,
+/// for a user interface that stays unlocked between button presses. Get it
+/// with [`Unlocked::into_session`], use it again with [`Device::resume`].
+/// Dropping it erases the key.
+pub struct Session {
+    dek: Zeroizing<[u8; 32]>,
+}
+
+impl core::fmt::Debug for Session {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        f.write_str("Session(..)")
+    }
+}
+
+impl<S: Store> Device<S> {
+    /// The unlocked device again, for a session from this device. A
+    /// session from another device opens nothing: its key fails every
+    /// record.
+    pub fn resume(&mut self, session: &Session) -> Unlocked<'_, S> {
+        Unlocked { device: self, dek: Zeroizing::new(*session.dek) }
+    }
+
+    /// The store, mutably. Writing to it directly bypasses the PIN
+    /// logic; this is for platform code such as erasing damaged flash.
+    pub fn store_mut(&mut self) -> &mut S {
+        &mut self.store
+    }
+}
+
 /// One line of [`Unlocked::list`].
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Listed {
@@ -434,5 +463,10 @@ impl<S: Store> Unlocked<'_, S> {
     /// Erases everything, as [`Device::wipe`].
     pub fn wipe(self) -> Result<(), Error> {
         self.device.wipe()
+    }
+
+    /// Keeps the data key and lets go of the device.
+    pub fn into_session(self) -> Session {
+        Session { dek: Zeroizing::new(*self.dek) }
     }
 }
