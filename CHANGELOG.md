@@ -6,6 +6,13 @@ change formats and APIs.
 
 ## [Unreleased]
 
+### Changed
+
+- Device Argon2id settings are 256 KiB and 24 passes (16 before). Vaults
+  keep the parameters they were made with. The firmware's RAM layout is
+  in `firmware/src/budget.rs`: a 32 KiB stack guarded by MSPLIM and a
+  416 KiB heap; the unlock time estimate is in `docs/threat-model.md`.
+
 ## [0.1.0] - 2026-12-24
 
 ### Added

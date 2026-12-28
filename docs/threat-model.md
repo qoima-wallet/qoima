@@ -62,6 +62,65 @@ Someone who can read both flash and OTP (for example by decapping the
 chip) gets an offline search over PINs, slowed only by Argon2id. A
 six-digit PIN does not survive that. A longer PIN or passphrase does.
 
+## Argon2id on the device
+
+The RP2350 build gives Argon2id 256 KiB of memory, 24 passes and one lane
+(`Settings::DEVICE`). The key blob stores the parameters, so a vault set
+up with other values (0.1.0 used 16 passes) still opens.
+
+The RAM budget, from `firmware/memory.x` and `firmware/src/budget.rs`:
+
+| Region | Size |
+|---|---|
+| SRAM0 to SRAM7, used by the firmware | 512 KiB |
+| Stack, top of RAM, MSPLIM set to its bottom | 32 KiB |
+| Heap | 416 KiB |
+| Other statics | under 1 KiB now; the display adds a 15 KiB strip buffer |
+| Argon2id work area at unlock | 256 KiB of the heap, 160 KiB left over |
+
+The linker refuses a layout where the statics reach the stack, a
+compile-time check keeps at least 128 KiB of heap beside the work area,
+and the boot self-test allocates the work area once.
+
+Why 256 KiB is enough here:
+
+- The key-encryption key is `HMAC-SHA256(device secret, Argon2id(PIN))`.
+  Someone with a copy of the flash but not the device secret has nothing
+  to search offline, whatever the Argon2id cost.
+- On the device, the failure counter allows 10 guesses (by default)
+  before the keys are erased. Someone who can rewrite flash can reset
+  the counter (see "Known limits"); each guess then still takes about a
+  second, so the million six-digit PINs take about 12 days.
+- Argon2id carries the load only when flash and the device secret are
+  both read out. Then each PIN guess costs 6,144 block computations over
+  256 KiB. Our own code does the whole derivation in 2.2 ms on one core
+  of the development machine (Apple M4), so all one million six-digit
+  PINs take about 40 minutes there, and optimised crackers are faster.
+  Against that attacker only a long PIN or passphrase helps.
+
+More memory would leave too little heap for the rest of the firmware;
+more passes would make every unlock slower for little gain.
+
+### Unlock time, estimated
+
+The RP2350 is not on the bench yet, so the time is an estimate:
+
+- `tools/firmware/argon2_cycles.py` reads the disassembly of the firmware,
+  counts the instructions one block executes (the compression function
+  with its loops multiplied out, the 1 KiB copy and the index
+  arithmetic around it): 18,289. Weighed with Cortex-M33 instruction
+  timings, that is 19,800 to 29,000 cycles, 132 to 194 µs per block at
+  150 MHz.
+- 256 KiB and 24 passes are 6,144 blocks: **0.8 to 1.2 s, about 0.9 s
+  expected**, plus about 0.1 s of flash writes for the failure counter.
+- On the host, `cargo run --release -p qoima-storage --example
+  kdf_timing` measures the same derivation at 2.2 ms. The estimate is
+  about 430 times slower, which fits a clock 29 times lower, 32-bit
+  instead of 64-bit arithmetic and an in-order core.
+
+The model assumes the code stays in the 16 KiB XIP cache and that SRAM
+has no wait states. The bring-up checklist measures the real time.
+
 ## Constant time
 
 Every function in `qoima-crypto` that handles secret data documents its
