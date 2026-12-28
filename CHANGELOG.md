@@ -6,6 +6,18 @@ change formats and APIs.
 
 ## [Unreleased]
 
+### Added
+
+- `qoima-storage`: a store on NOR flash that survives power loss. Each
+  blob is kept in two copies with sequence numbers and a SHA-256, so a
+  write is atomic; old key blobs are erased once a new one is in place.
+  The PIN counter, the vault and a configuration blob each get one
+  (`docs/format.md`, "On flash"). Tested with simulated power cuts at
+  every erase and program step, torn writes included, and a new fuzz
+  target, `flash_parse`.
+- Interfaces for the device secret and a monotonic counter in OTP, with
+  a design in `docs/otp.md`. Nothing writes OTP yet.
+
 ### Changed
 
 - Device Argon2id settings are 256 KiB and 24 passes (16 before). Vaults

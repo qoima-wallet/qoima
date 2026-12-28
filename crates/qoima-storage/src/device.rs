@@ -49,6 +49,14 @@ pub trait Store {
     fn remove(&mut self, slot: Slot) -> Result<(), StoreError>;
     /// The ids of the entry slots in use, ascending.
     fn entry_ids(&self) -> Result<Vec<u32>, StoreError>;
+    /// Empties every entry slot. The default removes them one at a time;
+    /// a store that rewrites all records at once can do it in one write.
+    fn remove_entries(&mut self) -> Result<(), StoreError> {
+        for id in self.entry_ids()? {
+            self.remove(Slot::Entry(id))?;
+        }
+        Ok(())
+    }
 }
 
 /// A store in memory, for tests and for the firmware before flash support.
@@ -301,9 +309,7 @@ impl<S: Store> Device<S> {
     pub fn wipe(&mut self) -> Result<(), Error> {
         self.store.remove(Slot::Keys)?;
         self.store.remove(Slot::Counter)?;
-        for id in self.store.entry_ids()? {
-            self.store.remove(Slot::Entry(id))?;
-        }
+        self.store.remove_entries()?;
         Ok(())
     }
 }

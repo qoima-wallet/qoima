@@ -115,3 +115,51 @@ and that many bytes. Text is UTF-8. Nothing may follow the last field.
 
 Card numbers are stored in full and shown masked (every digit but the last
 four replaced by `*`) unless the user asks to see them.
+
+## On flash
+
+On the RP2350 the slots live in the last 144 KiB of the 4 MiB flash
+(`qoima_storage::flash`, `Layout::standard`). Flash is erased in 4 KiB
+sectors and programmed in 256-byte pages; programming only clears bits.
+
+| Sectors | Store | Contents |
+|---|---|---|
+| 0, 1 | counter, copies A and B | the counter blob |
+| 2, 3 | configuration, A and B | device settings kept across a wipe |
+| 4 to 19, 20 to 35 | vault, A and B | the key blob and all entry records, as one image |
+
+Each store keeps its contents in two copies. A copy starts with a
+56-byte header:
+
+| Offset | Length | Field |
+|---|---|---|
+| 0 | 4 | magic `51 4f 46 53` ("QOFS") |
+| 4 | 1 | version, `01` |
+| 5 | 1 | store: `01` counter, `02` configuration, `03` vault |
+| 6 | 2 | zero |
+| 8 | 8 | sequence number, from 1 |
+| 16 | 4 | length of the contents |
+| 20 | 4 | zero |
+| 24 | 32 | SHA-256 of bytes 0 to 23 and the contents |
+
+The contents follow the header. A copy is valid if the header fields are
+in range and the hash matches; the valid copy with the higher sequence
+number is current.
+
+A write goes to the other region: its sectors are erased, the new copy
+is programmed with the next sequence number, read back and checked. Only
+then does it count. Power lost at any point leaves either the old copy or
+the new one current. The vault and configuration stores then erase the
+older copy, so a key blob wrapped under an old PIN does not stay in
+flash; this also happens when the store is opened, in case power was
+lost before. The counter keeps its older copy, which holds nothing
+secret, and saves an erase on every PIN attempt.
+
+The hash only detects copies that were not completely written. It is not
+a MAC: anyone who can write the flash can write a valid copy. The records
+inside are authenticated on their own (see above).
+
+The vault image is a 4-byte item count, then for each item a type byte
+(`01` key blob, `02` entry), a 4-byte id (0 for the key blob), a 4-byte
+length and that many bytes. Items are sorted by type and id, appear once,
+and nothing follows the last one. Each copy holds up to 65,480 bytes.
