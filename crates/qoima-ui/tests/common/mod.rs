@@ -14,7 +14,7 @@ use qoima_crypto::zeroize::Zeroizing;
 use qoima_storage::device::{Device, MemStore, Rng, Settings};
 use qoima_storage::entry::{Entry, SeedNetwork};
 use qoima_storage::format::KdfParams;
-use qoima_ui::card::MemCard;
+use qoima_ui::card::{Card, MemCard};
 use qoima_ui::drive::Driver;
 use qoima_ui::input::Key;
 use qoima_ui::{App, Config};
@@ -61,6 +61,11 @@ pub fn fresh(card: MemCard) -> D {
 /// A device set up with the test wallet and PIN, plus `entries` in the
 /// vault, locked.
 pub fn prepared(card: MemCard, entries: &[Entry]) -> D {
+    prepared_with(card, entries)
+}
+
+/// [`prepared`] with any card.
+pub fn prepared_with<C: Card>(card: C, entries: &[Entry]) -> Driver<MemStore, C, Zeros> {
     let mut dev = Device::new(MemStore::new());
     let mut u = dev.initialize(PIN.as_bytes(), &SECRET, &settings(), &mut Zeros).unwrap();
     let seed = Entry::seed(SeedNetwork::Testnet, 0, &[0; 32], "").unwrap();
@@ -95,7 +100,7 @@ pub fn set_up(d: &mut D) {
 }
 
 /// Unlocks a locked device with the test PIN.
-pub fn unlock(d: &mut D) {
+pub fn unlock<C: Card>(d: &mut Driver<MemStore, C, Zeros>) {
     assert_eq!(d.title(), "Enter PIN", "{}", d.text());
     d.enter_pin(PIN).unwrap();
     d.wait(20);
@@ -103,7 +108,7 @@ pub fn unlock(d: &mut D) {
 }
 
 /// From the home menu, opens item `n`.
-pub fn home_open(d: &mut D, n: usize) {
+pub fn home_open<C: Card>(d: &mut Driver<MemStore, C, Zeros>, n: usize) {
     assert!(d.text().contains("> Sign PSBT from card") || d.text().contains("Show account"), "{}", d.text());
     for _ in 0..4 {
         d.click(Key::A);
