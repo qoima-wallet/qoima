@@ -152,9 +152,13 @@ impl Settings {
     /// Argon2id).
     pub const DESKTOP: Settings =
         Settings { kdf: KdfParams { m_cost: 19 * 1024, t_cost: 2, lanes: 1 }, max_failures: DEFAULT_MAX_FAILURES };
-    /// RP2350 with 520 KiB of RAM: 256 KiB and more passes instead.
+    /// RP2350: 256 KiB, 24 passes, 1 lane. The firmware heap is 416 KiB
+    /// (`firmware/src/budget.rs`), so the work area fits with 160 KiB to
+    /// spare; 24 passes take about 0.9 s at 150 MHz by the estimate in
+    /// `docs/threat-model.md`. Vaults record their own parameters, so
+    /// vaults made with other settings (0.1.0 used 16 passes) still open.
     pub const DEVICE: Settings =
-        Settings { kdf: KdfParams { m_cost: 256, t_cost: 16, lanes: 1 }, max_failures: DEFAULT_MAX_FAILURES };
+        Settings { kdf: KdfParams { m_cost: 256, t_cost: 24, lanes: 1 }, max_failures: DEFAULT_MAX_FAILURES };
 }
 
 /// The key-encryption key:

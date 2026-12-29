@@ -1,17 +1,21 @@
 //! qoima firmware for the RP2350, skeleton.
 //!
 //! It boots, runs the known-answer self-tests and a round trip through
-//! the storage and transport code, and reports with the on-board LED of a
-//! Pico 2 (GPIO 25): slow blinking when every check passed, fast blinking
-//! when one failed. There is no display, input or flash storage yet.
+//! the storage and transport code, checks that the Argon2id work area
+//! fits on the heap and that the stack kept 4 KiB in reserve, and reports
+//! with the on-board LED of a Pico 2 (GPIO 25): slow blinking when every
+//! check passed, fast blinking when one failed. There is no display,
+//! input or flash storage yet. The RAM layout is in `budget.rs`.
 
 #![no_std]
 #![no_main]
 // The boot block and the heap need `link_section` and a `static mut`,
-// which Rust counts as unsafe code. Nothing else here is unsafe.
+// and the stack guard writes MSPLIM, which Rust counts as unsafe code.
 #![allow(unsafe_code)]
 
 extern crate alloc;
+
+mod budget;
 
 use cortex_m_rt::entry;
 use embassy_rp::block::ImageDef;
@@ -36,9 +40,6 @@ pub static IMAGE_DEF: ImageDef = ImageDef::secure_exe();
 
 #[global_allocator]
 static HEAP: Heap = Heap::empty();
-
-/// Heap for the self-tests: Argon2id memory plus working buffers.
-const HEAP_SIZE: usize = 192 * 1024;
 
 /// System clock after `embassy_rp::init`: 150 MHz.
 const CYCLES_PER_MS: u32 = 150_000;
@@ -74,19 +75,30 @@ fn round_trip() -> Result<(), ()> {
     Ok(())
 }
 
+/// The Argon2id work area of `Settings::DEVICE` can be allocated.
+fn argon2_area_fits() -> Result<(), ()> {
+    let mut v: alloc::vec::Vec<qoima_crypto::argon2::Block> = alloc::vec::Vec::new();
+    v.try_reserve_exact(budget::ARGON2_BYTES / 1024).map_err(|_| ())
+}
+
 #[entry]
 fn main() -> ! {
+    budget::guard_and_paint_stack();
     {
         use core::mem::MaybeUninit;
-        static mut HEAP_MEM: [MaybeUninit<u8>; HEAP_SIZE] = [MaybeUninit::uninit(); HEAP_SIZE];
+        #[unsafe(link_section = ".uninit.heap")]
+        static mut HEAP_MEM: [MaybeUninit<u8>; budget::HEAP_SIZE] = [MaybeUninit::uninit(); budget::HEAP_SIZE];
         // SAFETY: called once, before any allocation; the buffer is used
         // by nothing else.
-        unsafe { HEAP.init(&raw mut HEAP_MEM as usize, HEAP_SIZE) }
+        unsafe { HEAP.init(&raw mut HEAP_MEM as usize, budget::HEAP_SIZE) }
     }
     let p = embassy_rp::init(Default::default());
     let mut led = Output::new(p.PIN_25, Level::High);
 
-    let ok = qoima_core::selftest::run().is_ok() && round_trip().is_ok();
+    let ok = qoima_core::selftest::run().is_ok()
+        && argon2_area_fits().is_ok()
+        && round_trip().is_ok()
+        && budget::stack_high_water() + 4096 <= budget::STACK_SIZE;
     let half_period_ms = if ok { 1000 } else { 100 };
     loop {
         led.toggle();
