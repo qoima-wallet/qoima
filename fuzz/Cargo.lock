@@ -436,14 +436,14 @@ dependencies = [
 
 [[package]]
 name = "qoima-core"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "qoima-crypto",
 ]
 
 [[package]]
 name = "qoima-crypto"
-version = "0.1.0"
+version = "0.2.0"
 
 [[package]]
 name = "qoima-fuzz"
@@ -467,14 +467,14 @@ dependencies = [
 
 [[package]]
 name = "qoima-storage"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "qoima-crypto",
 ]
 
 [[package]]
 name = "qoima-transport"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "qoima-core",
  "qoima-crypto",
