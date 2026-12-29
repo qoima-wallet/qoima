@@ -171,7 +171,7 @@ jobs:
         with:
           persist-credentials: false
       - run: |
-          rustup toolchain install "$RUST_VERSION" --profile minimal -c rustfmt,clippy -t thumbv8m.main-none-eabihf
+          rustup toolchain install "$RUST_VERSION" --profile minimal -c rustfmt,clippy,llvm-tools -t thumbv8m.main-none-eabihf
           rustup default "$RUST_VERSION"
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -186,6 +186,19 @@ jobs:
         run: |
           cargo build --release --locked
           ls -l target/thumbv8m.main-none-eabihf/release/qoima-firmware
+      - name: Size, RAM and stack report
+        run: |
+          python3 ../tools/firmware/size_report.py target/thumbv8m.main-none-eabihf/release/qoima-firmware | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: UF2
+        run: |
+          mkdir -p ../dist
+          python3 ../tools/firmware/elf2uf2.py target/thumbv8m.main-none-eabihf/release/qoima-firmware ../dist/qoima-firmware.uf2
+          cp target/thumbv8m.main-none-eabihf/release/qoima-firmware ../dist/qoima-firmware.elf
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: qoima-firmware
+          path: dist/
+          if-no-files-found: error
 
   e2e-regtest:
     runs-on: ubuntu-24.04

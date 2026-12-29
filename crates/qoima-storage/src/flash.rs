@@ -22,13 +22,14 @@
 //! here treat flash contents as untrusted and the records inside are
 //! authenticated on their own (`crate::device`).
 
-use crate::device::{Slot, Store, StoreError};
+use crate::device::{Rng, Slot, Store, StoreError};
 use crate::format::{HEADER_LEN as RECORD_HEADER_LEN, MAX_PLAINTEXT, NONCE_LEN, TAG_LEN};
 use alloc::vec;
 use alloc::vec::Vec;
 use core::cell::RefCell;
 use qoima_crypto::hash::HashFunction;
 use qoima_crypto::sha256::Sha256;
+use qoima_crypto::zeroize::Zeroizing;
 
 /// Erase unit, bytes.
 pub const SECTOR_SIZE: u32 = 4096;
@@ -644,6 +645,68 @@ impl<F: Flash> Store for FlashStore<F> {
         items.retain(|(t, _, _)| *t != TAG_ENTRY);
         Self::save_items(i, &items)
     }
+}
+
+/// Configuration blob of a development build: this magic, then the
+/// 32-byte device secret (`docs/otp.md`, `docs/format.md`).
+pub const DEV_SECRET_MAGIC: [u8; 8] = *b"QOIMADS1";
+
+/// Why [`development_secret`] gave no secret.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SecretError {
+    /// The flash could not be read or written.
+    Store,
+    /// The configuration blob is not a development secret.
+    Malformed,
+    /// There is a key blob but no secret: the vault cannot be opened.
+    Missing,
+}
+
+impl From<StoreError> for SecretError {
+    fn from(_: StoreError) -> SecretError {
+        SecretError::Store
+    }
+}
+
+/// The device secret of a development build, kept in the configuration
+/// blob until OTP provisioning exists. On first use it is drawn from
+/// `rng`, written, and read back; the flag says whether it was created
+/// now. It protects nothing against someone who reads the flash.
+///
+/// A power cut while creating it leaves no secret, and the next boot
+/// creates another one. That is harmless because nothing is encrypted
+/// with it yet; once a key blob exists, a missing secret is an error,
+/// never replaced.
+pub fn development_secret<F: Flash, R: Rng>(
+    store: &mut FlashStore<F>,
+    rng: &mut R,
+) -> Result<(Zeroizing<[u8; 32]>, bool), SecretError> {
+    let parse = |blob: &[u8]| -> Result<Zeroizing<[u8; 32]>, SecretError> {
+        match blob.split_at_checked(DEV_SECRET_MAGIC.len()) {
+            Some((magic, secret)) if magic == DEV_SECRET_MAGIC && secret.len() == 32 => {
+                let mut out = Zeroizing::new([0u8; 32]);
+                out.copy_from_slice(secret);
+                Ok(out)
+            }
+            _ => Err(SecretError::Malformed),
+        }
+    };
+    if let Some(blob) = store.config()? {
+        let blob = Zeroizing::new(blob);
+        return Ok((parse(&blob)?, false));
+    }
+    if store.read(Slot::Keys)?.is_some() {
+        return Err(SecretError::Missing);
+    }
+    let mut blob = Zeroizing::new([0u8; 40]);
+    blob[..8].copy_from_slice(&DEV_SECRET_MAGIC);
+    rng.fill(&mut blob[8..]);
+    store.set_config(&blob[..])?;
+    let back = Zeroizing::new(store.config()?.ok_or(SecretError::Store)?);
+    if back[..] != blob[..] {
+        return Err(SecretError::Store);
+    }
+    Ok((parse(&back)?, true))
 }
 
 /// When a [`SimFlash`] loses power.

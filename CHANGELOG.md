@@ -26,6 +26,20 @@ change formats and APIs.
   15 KiB pixel buffer. Every screen has a PNG snapshot test.
 - `qoima-sim device`: the same screens on the desktop, driven by a script
   of button presses, with a directory as the card and PNG screenshots.
+- Firmware for the Pico 2 with the Pimoroni Pico Display Pack 2.0 and a
+  microSD breakout on SPI1: ST7789 display drawn in bands, the four
+  buttons, the flash store in the last 144 KiB of flash (boot ROM
+  functions through embassy-rp), the card, the TRNG reseeding an
+  HMAC-DRBG on every request, and the device flow of `qoima-ui`. Boot
+  screens show the self-tests, the stack used and the flash store state.
+  A panic zeroes the heap and the unused stack, lights the red LED and
+  stops. It builds and is size-checked in CI. It has not run on a board
+  yet.
+- A development device secret in the flash configuration store until OTP
+  provisioning exists (`development_secret`), created on first boot and
+  never replaced under an existing vault.
+- CI reports flash, RAM and a static stack estimate for the firmware and
+  uploads a UF2 image (`tools/firmware/`).
 - `qoima-sd`: PSBT files on a FAT16 or FAT32 microSD card, through
   embedded-sdmmc. The partition table and boot sector are checked before
   use. Listing and reading never write to the card. A failed block

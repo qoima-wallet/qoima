@@ -28,6 +28,7 @@
 extern crate alloc;
 
 pub mod app;
+pub mod boot;
 pub mod card;
 pub mod draw;
 pub mod drive;

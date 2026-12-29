@@ -1,6 +1,8 @@
-/* Raspberry Pi Pico 2: RP2350A with 4 MiB of QSPI flash. */
+/* Raspberry Pi Pico 2: RP2350A with 4 MiB of QSPI flash. The last
+   144 KiB hold the flash store (src/flash.rs, STORE_OFFSET); the image
+   may only use what comes before. */
 MEMORY {
-    FLASH : ORIGIN = 0x10000000, LENGTH = 4096K
+    FLASH : ORIGIN = 0x10000000, LENGTH = 3952K
     /* SRAM0-7, striped. SRAM8 and SRAM9 are left out. */
     RAM : ORIGIN = 0x20000000, LENGTH = 512K
 }

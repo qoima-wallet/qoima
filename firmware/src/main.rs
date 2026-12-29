@@ -1,11 +1,19 @@
-//! qoima firmware for the RP2350, skeleton.
+//! qoima firmware for the RP2350: a Raspberry Pi Pico 2 with the Pimoroni
+//! Pico Display Pack 2.0 and a microSD breakout on SPI1.
 //!
-//! It boots, runs the known-answer self-tests and a round trip through
-//! the storage and transport code, checks that the Argon2id work area
-//! fits on the heap and that the stack kept 4 KiB in reserve, and reports
-//! with the on-board LED of a Pico 2 (GPIO 25): slow blinking when every
-//! check passed, fast blinking when one failed. There is no display,
-//! input or flash storage yet. The RAM layout is in `budget.rs`.
+//! Boot: stack guard, heap, clocks, display, self-tests, random number
+//! generator, flash store and device secret, then the device flow of
+//! `qoima-ui` with the buttons and the card. The RAM layout is in
+//! `budget.rs`, the wiring and first-boot checks in `docs/bring-up.md`.
+//!
+//! | Function | Pins |
+//! |---|---|
+//! | display, SPI0 SCK and MOSI | GP18, GP19 |
+//! | display CS, DC, backlight | GP17, GP16, GP20 |
+//! | buttons A, B, X, Y (to ground) | GP12, GP13, GP14, GP15 |
+//! | RGB LED red, green, blue (low is on) | GP6, GP7, GP8 |
+//! | microSD, SPI1 SCK, MOSI, MISO | GP26, GP27, GP28 |
+//! | microSD CS | GP22 |
 
 #![no_std]
 #![no_main]
@@ -16,22 +24,30 @@
 extern crate alloc;
 
 mod budget;
+mod checks;
+mod display;
+mod flash;
+mod rng;
+mod sd;
 
+use alloc::vec;
 use cortex_m_rt::entry;
+use display::Display;
 use embassy_rp::block::ImageDef;
-use embassy_rp::gpio::{Level, Output};
+use embassy_rp::gpio::{Input, Level, Output, Pull};
+use embassy_rp::peripherals::TRNG;
+use embassy_rp::spi::{self, Spi};
+use embassy_rp::trng::{self, Trng};
+use embassy_rp::{bind_interrupts, flash::Blocking};
+use embassy_time::Instant;
 use embedded_alloc::LlffHeap as Heap;
-use panic_halt as _;
-use qoima_core::Network;
-use qoima_core::account::Account;
-use qoima_core::bip39::Mnemonic;
-use qoima_crypto::drbg::HmacDrbg;
-use qoima_storage::device::{Device, Error, MemStore, Settings};
-use qoima_storage::entry::{Entry, SeedNetwork};
-use qoima_storage::format::KdfParams;
-use qoima_transport::qr::{Options, QrCode};
-use qoima_transport::registry;
-use qoima_transport::ur;
+use qoima_sd::FatCard;
+use qoima_storage::device::Device;
+use qoima_storage::flash::{FlashStore, Health, Layout, SecretError, development_secret};
+use qoima_ui::boot::{self, BootInfo, StoreState};
+use qoima_ui::strip::{self, STRIP_PIXELS};
+use qoima_ui::view::View;
+use qoima_ui::{App, Config};
 
 /// Tells the boot ROM this is a secure Arm executable.
 #[unsafe(link_section = ".start_block")]
@@ -41,67 +57,173 @@ pub static IMAGE_DEF: ImageDef = ImageDef::secure_exe();
 #[global_allocator]
 static HEAP: Heap = Heap::empty();
 
-/// System clock after `embassy_rp::init`: 150 MHz.
-const CYCLES_PER_MS: u32 = 150_000;
+#[unsafe(link_section = ".uninit.heap")]
+static mut HEAP_MEM: [core::mem::MaybeUninit<u8>; budget::HEAP_SIZE] =
+    [core::mem::MaybeUninit::uninit(); budget::HEAP_SIZE];
 
-/// Storage and transport round trip with a fixed, non-random seed. The
-/// device will use the hardware TRNG; this only checks the code paths.
-fn round_trip() -> Result<(), ()> {
-    let mut rng = HmacDrbg::new(&[0x5a; 32], b"qoima-firmware", b"self-test").map_err(|_| ())?;
-    let mut dev = Device::new(MemStore::new());
-    let secret = [0x11u8; 32];
-    let settings = Settings { kdf: KdfParams { m_cost: 64, t_cost: 1, lanes: 1 }, max_failures: 3 };
-    let entry = Entry::seed(SeedNetwork::Regtest, 0, &[0x42; 16], "").map_err(|_| ())?;
-    dev.initialize(b"2468", &secret, &settings, &mut rng)
-        .map_err(|_| ())?
-        .set_seed(&entry, &mut rng)
-        .map_err(|_| ())?;
-    if !matches!(dev.unlock(b"1357", &secret), Err(Error::WrongPin { remaining: 2 })) {
-        return Err(());
+/// On a panic: zero the heap and the unused stack, where keys and
+/// decrypted entries may be, light the red LED and stop.
+#[panic_handler]
+fn panic(_: &core::panic::PanicInfo<'_>) -> ! {
+    cortex_m::interrupt::disable();
+    let heap = (&raw mut HEAP_MEM).cast::<u8>();
+    for i in 0..budget::HEAP_SIZE {
+        // SAFETY: inside the heap buffer; nothing runs after this.
+        unsafe { heap.add(i).write_volatile(0) };
     }
-    let stored = dev.unlock(b"2468", &secret).map_err(|_| ())?.seed().map_err(|_| ())?.ok_or(())?;
-    let entropy = stored.entropy().ok_or(())?;
-    let seed = Mnemonic::from_entropy(entropy).map_err(|_| ())?.to_seed("").map_err(|_| ())?;
-    let acct = Account::from_seed(&seed.0, Network::Regtest, 0).map_err(|_| ())?;
-
-    let cbor = registry::Account::for_account(acct.watch_only()).to_cbor();
-    let text = ur::encode(registry::CRYPTO_ACCOUNT, &cbor);
-    let (t, back) = ur::decode(&text).map_err(|_| ())?;
-    let parsed = registry::Account::from_cbor(&back).map_err(|_| ())?;
-    if t != registry::CRYPTO_ACCOUNT || parsed.outputs[0].key.to_xpub().map_err(|_| ())? != *acct.watch_only().xpub() {
-        return Err(());
+    budget::zero_unused_stack();
+    // SIO GPIO_OUT_CLR (0xd000_0020 on the RP2350): drive GP6, the red
+    // LED, low. The pin was set up as an output at boot.
+    // SAFETY: a write-only set/clear register; only bit 6 changes.
+    unsafe { (0xd000_0020 as *mut u32).write_volatile(1 << 6) };
+    loop {
+        cortex_m::asm::wfi();
     }
-    QrCode::encode_text(&text.to_ascii_uppercase(), Options::default()).map_err(|_| ())?;
-    Ok(())
 }
 
-/// The Argon2id work area of `Settings::DEVICE` can be allocated.
-fn argon2_area_fits() -> Result<(), ()> {
-    let mut v: alloc::vec::Vec<qoima_crypto::argon2::Block> = alloc::vec::Vec::new();
-    v.try_reserve_exact(budget::ARGON2_BYTES / 1024).map_err(|_| ())
+bind_interrupts!(struct Irqs {
+    TRNG_IRQ => trng::InterruptHandler<TRNG>;
+});
+
+/// System clock after `embassy_rp::init`: 150 MHz.
+pub const CYCLES_PER_MS: u32 = 150_000;
+
+/// How often the buttons are sampled and the flow is stepped.
+const TICK_MS: u64 = 5;
+
+/// How long the boot summary stays on screen.
+const SUMMARY_MS: u64 = 1500;
+
+const VERSION: &str = env!("CARGO_PKG_VERSION");
+
+fn millis() -> u64 {
+    Instant::now().as_millis()
+}
+
+fn draw(display: &mut Display, buf: &mut [u16], view: &View) {
+    // A failed SPI write only spoils the picture; the next redraw tries
+    // again.
+    let _ = strip::render(view, buf, |top, band| display.band(top, band));
+}
+
+/// Shows `view`, lights the red LED and stops. Nothing runs after this.
+fn halt(display: &mut Display, buf: &mut [u16], red: &mut Output<'_>, view: &View) -> ! {
+    draw(display, buf, view);
+    red.set_low();
+    loop {
+        cortex_m::asm::wfi();
+    }
+}
+
+fn store_state(health: [Health; 3]) -> StoreState {
+    if health.contains(&Health::Unreadable) {
+        StoreState::Damaged
+    } else if health.iter().all(|h| *h == Health::Blank) {
+        StoreState::Empty
+    } else {
+        StoreState::Ok
+    }
 }
 
 #[entry]
 fn main() -> ! {
     budget::guard_and_paint_stack();
-    {
-        use core::mem::MaybeUninit;
-        #[unsafe(link_section = ".uninit.heap")]
-        static mut HEAP_MEM: [MaybeUninit<u8>; budget::HEAP_SIZE] = [MaybeUninit::uninit(); budget::HEAP_SIZE];
-        // SAFETY: called once, before any allocation; the buffer is used
-        // by nothing else.
-        unsafe { HEAP.init(&raw mut HEAP_MEM as usize, budget::HEAP_SIZE) }
-    }
+    // SAFETY: called once, before any allocation; the buffer is used by
+    // nothing else (the panic handler only zeroes it at the very end).
+    unsafe { HEAP.init(&raw mut HEAP_MEM as usize, budget::HEAP_SIZE) }
     let p = embassy_rp::init(Default::default());
-    let mut led = Output::new(p.PIN_25, Level::High);
 
-    let ok = qoima_core::selftest::run().is_ok()
-        && argon2_area_fits().is_ok()
-        && round_trip().is_ok()
-        && budget::stack_high_water() + 4096 <= budget::STACK_SIZE;
-    let half_period_ms = if ok { 1000 } else { 100 };
+    // The pack's RGB LED, off.
+    let mut red = Output::new(p.PIN_6, Level::High);
+    let _green = Output::new(p.PIN_7, Level::High);
+    let _blue = Output::new(p.PIN_8, Level::High);
+
+    let mut cfg = spi::Config::default();
+    cfg.frequency = display::SPI_HZ;
+    let bus = Spi::new_blocking_txonly(p.SPI0, p.PIN_18, p.PIN_19, cfg);
+    let mut display = Display::new(
+        bus,
+        Output::new(p.PIN_17, Level::High),
+        Output::new(p.PIN_16, Level::Low),
+        Output::new(p.PIN_20, Level::Low),
+    );
+    let _ = display.init();
+    let mut buf = vec![0u16; STRIP_PIXELS];
+    draw(&mut display, &mut buf, &boot::starting(VERSION));
+
+    if let Err(what) = checks::run() {
+        let line = alloc::format!("Failed: {what}");
+        halt(&mut display, &mut buf, &mut red, &boot::halted("Self-test failed", &[&line]));
+    }
+    let stack_bytes = budget::stack_high_water();
+
+    let mut rng = rng::DeviceRng::new(Trng::new(p.TRNG, Irqs, trng::Config::default()));
+
+    let rom = embassy_rp::flash::Flash::<_, Blocking, { flash::FLASH_SIZE }>::new_blocking(p.FLASH);
+    let mut store = match FlashStore::open(flash::RpFlash::new(rom), &Layout::standard(0)) {
+        Ok(s) => s,
+        Err(_) => {
+            halt(&mut display, &mut buf, &mut red, &boot::halted("Flash error", &["The flash store cannot be read."]))
+        }
+    };
+    let state = store_state(store.health());
+    let (secret, secret_created) = match development_secret(&mut store, &mut rng) {
+        Ok(s) => s,
+        Err(SecretError::Missing) => halt(
+            &mut display,
+            &mut buf,
+            &mut red,
+            &boot::halted(
+                "Device secret missing",
+                &[
+                    "There is a vault but no device",
+                    "secret in flash, so the vault",
+                    "cannot be opened. See",
+                    "docs/bring-up.md.",
+                ],
+            ),
+        ),
+        Err(_) => halt(
+            &mut display,
+            &mut buf,
+            &mut red,
+            &boot::halted("Flash error", &["The device secret cannot be", "read or written."]),
+        ),
+    };
+
+    let mut sd_cfg = spi::Config::default();
+    sd_cfg.frequency = sd::INIT_HZ;
+    let sd_bus = Spi::new_blocking(p.SPI1, p.PIN_26, p.PIN_27, p.PIN_28, sd_cfg);
+    let card = FatCard::new(sd::SdBlocks::new(sd::SdSpi::new(sd_bus, Output::new(p.PIN_22, Level::High))));
+
+    let keys = [
+        Input::new(p.PIN_12, Pull::Up),
+        Input::new(p.PIN_13, Pull::Up),
+        Input::new(p.PIN_14, Pull::Up),
+        Input::new(p.PIN_15, Pull::Up),
+    ];
+
+    let info = BootInfo { version: VERSION, stack_bytes, stack_size: budget::STACK_SIZE, store: state, secret_created };
+    draw(&mut display, &mut buf, &boot::summary(&info));
+    let shown = millis();
+    while millis() - shown < SUMMARY_MS {}
+
+    let mut app = App::new(Device::new(store), card, rng, secret, Config::device(), millis() as u32);
+    let mut next = millis();
     loop {
-        led.toggle();
-        cortex_m::asm::delay(half_period_ms * CYCLES_PER_MS);
+        // Pressed buttons pull their pin to ground.
+        let raw = keys.each_ref().map(|k| k.is_low());
+        app.step(millis() as u32, raw);
+        if app.take_redraw() {
+            draw(&mut display, &mut buf, &app.view());
+        }
+        next += TICK_MS;
+        let now = millis();
+        if now > next + 100 {
+            // After a slow job (Argon2id, signing, the card) start afresh
+            // instead of running the missed ticks back to back.
+            next = now;
+        }
+        while millis() < next {}
     }
 }

@@ -56,8 +56,11 @@ device should warn well before it runs out.
   confirmation, since every write is permanent.
 
 Until then the firmware keeps a randomly generated device secret in the
-flash configuration store. That protects nothing against someone who
-reads the flash, and the setup screen says so.
+flash configuration store (`qoima_storage::flash::development_secret`,
+format in `docs/format.md`). It is drawn from the TRNG on the first boot
+and is never replaced once a vault exists; a vault without it stops the
+boot with a "Device secret missing" screen. That protects nothing against
+someone who reads the flash, and the boot and setup screens say so.
 
 ## Interfaces
 
