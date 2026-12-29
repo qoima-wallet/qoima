@@ -50,6 +50,27 @@ pub enum Line {
     },
     /// Something to look at twice.
     Warning(String),
+    /// One output of a transaction under review: its position, amount,
+    /// who it pays (as verified by derivation) and the full address.
+    Output {
+        /// Position in the transaction.
+        index: usize,
+        /// Amount, formatted with its unit.
+        amount: String,
+        /// Who the output pays.
+        owner: Owner,
+        /// The address in full, or a description of `OP_RETURN` data.
+        to: String,
+    },
+}
+
+/// How [`Screen::to_text`] names who an output pays.
+pub fn owner_text(owner: Owner) -> String {
+    match owner {
+        Owner::External => String::from("send"),
+        Owner::Change(i) => format!("change, ours (index {i})"),
+        Owner::Receive(i) => format!("to self (receive index {i})"),
+    }
 }
 
 /// A screen.
@@ -93,13 +114,7 @@ impl Screen {
                 Destination::Address(a) => a.clone(),
                 Destination::NullData(d) => format!("OP_RETURN ({} bytes)", d.len()),
             };
-            let who = match o.owner {
-                Owner::External => String::from("send"),
-                Owner::Change(i) => format!("change, ours (index {i})"),
-                Owner::Receive(i) => format!("to self (receive index {i})"),
-            };
-            lines.push(field(&format!("Output {}", o.index), format!("{} {who}", btc(o.amount))));
-            lines.push(Line::Text(to));
+            lines.push(Line::Output { index: o.index, amount: btc(o.amount), owner: o.owner, to });
         }
         lines.push(field("Sending", btc(r.total_external)));
         lines.push(field("Fee", btc(r.fee)));
@@ -158,6 +173,9 @@ impl Screen {
                 Line::Text(t) => s.push_str(&format!("  {t}\n")),
                 Line::Field { label, value } => s.push_str(&format!("  {label}: {value}\n")),
                 Line::Warning(w) => s.push_str(&format!("  ! {w}\n")),
+                Line::Output { index, amount, owner, to } => {
+                    s.push_str(&format!("  Output {index}: {amount} {}\n  {to}\n", owner_text(*owner)));
+                }
             }
         }
         let buttons: Vec<String> = self.buttons.iter().map(|b| format!("[{}]", b.label)).collect();

@@ -79,6 +79,7 @@ jobs:
       - run: cargo build -p qoima-core --target thumbv8m.main-none-eabihf --locked
       - run: cargo build -p qoima-storage --target thumbv8m.main-none-eabihf --locked
       - run: cargo build -p qoima-transport --target thumbv8m.main-none-eabihf --locked
+      - run: cargo build -p qoima-ui --target thumbv8m.main-none-eabihf --locked
 
   dependencies:
     runs-on: ubuntu-24.04
@@ -110,11 +111,14 @@ jobs:
           echo "$tree"
           test "$(printf '%s\n' "$tree" | grep -cv '^qoima-\(transport\|core\|crypto\) ')" -eq 0
           test "$(printf '%s\n' "$tree" | sort -u | wc -l)" -eq 3
-      - name: qoima-sim depends on qoima crates only
+      - name: qoima-ui and qoima-sim add only embedded-graphics to the qoima crates
         run: |
-          tree=$(cargo tree -e normal -p qoima-sim --all-features --prefix none --locked)
-          echo "$tree"
-          test "$(printf '%s\n' "$tree" | grep -cv '^qoima-\(sim\|storage\|transport\|core\|crypto\) ')" -eq 0
+          allowed='^\(qoima-\(ui\|sim\|storage\|transport\|core\|crypto\)\|embedded-graphics\|embedded-graphics-core\|az\|byteorder\|float-cmp\|micromath\|num-traits\) '
+          for p in qoima-ui qoima-sim; do
+            tree=$(cargo tree -e normal -p "$p" --all-features --prefix none --locked)
+            echo "$tree"
+            test "$(printf '%s\n' "$tree" | grep -cv "$allowed")" -eq 0
+          done
 
   msrv:
     runs-on: ubuntu-24.04
@@ -123,7 +127,7 @@ jobs:
         with:
           persist-credentials: false
       - run: rustup toolchain install 1.88 --profile minimal && rustup default 1.88
-      - run: cargo build -p qoima-crypto -p qoima-core -p qoima-storage -p qoima-transport -p qoima-sim --all-features --locked
+      - run: cargo build -p qoima-crypto -p qoima-core -p qoima-storage -p qoima-transport -p qoima-ui -p qoima-sim --all-features --locked
 
   fuzz-build:
     runs-on: ubuntu-24.04

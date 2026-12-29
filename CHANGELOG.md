@@ -17,9 +17,20 @@ change formats and APIs.
   target, `flash_parse`.
 - Interfaces for the device secret and a monotonic counter in OTP, with
   a design in `docs/otp.md`. Nothing writes OTP yet.
+- `qoima-ui`: the device's screens and buttons for the 320x240 display
+  and the four buttons of the Pico Display Pack. Setup with 24 words,
+  PIN entry, the review of a PSBT from the microSD card page by page,
+  hold-to-sign, the signed PSBT as an animated BC-UR QR code (version 9
+  at most, 4 pixels per module), the vault with secrets shown only while
+  Y is held, and wiping. Drawn in 24-row bands, so the firmware needs a
+  15 KiB pixel buffer. Every screen has a PNG snapshot test.
+- `qoima-sim device`: the same screens on the desktop, driven by a script
+  of button presses, with a directory as the card and PNG screenshots.
 
 ### Changed
 
+- Review screens list each output as one item (amount, owner, address),
+  so a display can keep an output on one page.
 - Device Argon2id settings are 256 KiB and 24 passes (16 before). Vaults
   keep the parameters they were made with. The firmware's RAM layout is
   in `firmware/src/budget.rs`: a 32 KiB stack guarded by MSPLIM and a
