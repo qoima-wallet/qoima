@@ -115,16 +115,16 @@ def host_info():
 
 CSS = """
 @page { size: A4; margin: 14mm 13mm; }
-body { font-family: -apple-system, 'Helvetica Neue', Arial, sans-serif; font-size: 8.6pt; color: #111; }
-h1 { font-size: 15pt; margin: 0 0 2pt 0; }
-h2 { font-size: 10.5pt; margin: 11pt 0 3pt 0; border-bottom: 0.6pt solid #888; padding-bottom: 1pt; }
+body { font-family: -apple-system, 'Helvetica Neue', Arial, sans-serif; font-size: 10.5pt; color: #111; }
+h1 { font-size: 18pt; margin: 0 0 2pt 0; }
+h2 { font-size: 12.5pt; margin: 13pt 0 4pt 0; border-bottom: 0.6pt solid #888; padding-bottom: 1pt; }
 .meta { color: #444; margin-bottom: 4pt; }
 table { border-collapse: collapse; width: 100%; margin: 2pt 0; }
-th, td { text-align: left; padding: 1.6pt 4pt; border-bottom: 0.4pt solid #ccc; vertical-align: top; }
+th, td { text-align: left; padding: 2.4pt 5pt; border-bottom: 0.4pt solid #ccc; vertical-align: top; }
 th { background: #eee; font-weight: 600; }
 td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
-p.note { color: #333; margin: 2pt 0 0 0; }
-code { font-family: Menlo, monospace; font-size: 8pt; }
+p.note { color: #333; margin: 3pt 0 0 0; font-size: 9.5pt; }
+code { font-family: Menlo, monospace; font-size: 9.5pt; }
 tr { page-break-inside: avoid; }
 """
 

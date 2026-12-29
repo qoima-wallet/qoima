@@ -136,8 +136,8 @@ def collect(args):
 def render(args):
     d = json.loads(pathlib.Path(args.json).read_text())
     title = "qoima storage and transport verification report"
-    parts = [page_start(title), "<style>td,th{font-size:8pt;padding-top:1.5pt;padding-bottom:1.5pt}"
-             "p.note{font-size:7.5pt}</style>", f"<h1>{title}</h1>"]
+    parts = [page_start(title), "<style>td,th{font-size:10pt}"
+             "p.note{font-size:9pt}</style>", f"<h1>{title}</h1>"]
     parts.append(f"<div class='meta'>Date {esc(d['date'])} &middot; code at main commit <code>{esc(d['commit'])}</code> "
                  f"&middot; {esc(d['rustc'])} &middot; host {esc(d['host'])}"
                  f"{(' (' + esc(d['cpu']) + ')') if d['cpu'] else ''}</div>")

@@ -162,8 +162,8 @@ def render(args):
     d = json.loads(pathlib.Path(args.json).read_text())
     s, b, k, c = d["size"], d["budget"], d["kdf"], d["cycles"]
     title = "qoima device verification report"
-    parts = [page_start(title), "<style>td,th{font-size:8pt;padding-top:1.4pt;padding-bottom:1.4pt}"
-             "p.note{font-size:7.5pt}</style>", f"<h1>{title}</h1>"]
+    parts = [page_start(title), "<style>td,th{font-size:10pt}"
+             "p.note{font-size:9pt}</style>", f"<h1>{title}</h1>"]
     parts.append(f"<div class='meta'>Date {esc(d['date'])} &middot; code at commit <code>{esc(d['commit'])}</code> "
                  f"&middot; {esc(d['rustc'])} &middot; host {esc(d['host'])}"
                  f"{(' (' + esc(d['cpu']) + ')') if d['cpu'] else ''} &middot; firmware for thumbv8m.main-none-eabihf, "
