@@ -9,8 +9,8 @@ repository.workspace = true
 
 [dependencies]
 # CI checks `cargo tree -e normal` shows only these two.
-qoima-crypto = { path = "../qoima-crypto", version = "0.2.0", features = ["alloc"] }
-qoima-core = { path = "../qoima-core", version = "0.2.0" }
+qoima-crypto = { path = "../qoima-crypto", version = "0.2.1", features = ["alloc"] }
+qoima-core = { path = "../qoima-core", version = "0.2.1" }
 
 [lints]
 workspace = true

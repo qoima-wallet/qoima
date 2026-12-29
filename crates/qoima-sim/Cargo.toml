@@ -11,11 +11,11 @@ repository.workspace = true
 # qoima crates, plus embedded-graphics through qoima-ui for the device
 # screens. Randomness comes from /dev/urandom through our HMAC_DRBG;
 # arguments are parsed by hand.
-qoima-crypto = { path = "../qoima-crypto", version = "0.2.0", features = ["alloc"] }
-qoima-core = { path = "../qoima-core", version = "0.2.0" }
-qoima-storage = { path = "../qoima-storage", version = "0.2.0" }
-qoima-transport = { path = "../qoima-transport", version = "0.2.0" }
-qoima-ui = { path = "../qoima-ui", version = "0.2.0" }
+qoima-crypto = { path = "../qoima-crypto", version = "0.2.1", features = ["alloc"] }
+qoima-core = { path = "../qoima-core", version = "0.2.1" }
+qoima-storage = { path = "../qoima-storage", version = "0.2.1" }
+qoima-transport = { path = "../qoima-transport", version = "0.2.1" }
+qoima-ui = { path = "../qoima-ui", version = "0.2.1" }
 
 [lints]
 workspace = true

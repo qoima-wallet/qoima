@@ -8,10 +8,10 @@ license.workspace = true
 repository.workspace = true
 
 [dependencies]
-qoima-crypto = { path = "../qoima-crypto", version = "0.2.0", features = ["alloc"] }
-qoima-core = { path = "../qoima-core", version = "0.2.0" }
-qoima-storage = { path = "../qoima-storage", version = "0.2.0" }
-qoima-transport = { path = "../qoima-transport", version = "0.2.0" }
+qoima-crypto = { path = "../qoima-crypto", version = "0.2.1", features = ["alloc"] }
+qoima-core = { path = "../qoima-core", version = "0.2.1" }
+qoima-storage = { path = "../qoima-storage", version = "0.2.1" }
+qoima-transport = { path = "../qoima-transport", version = "0.2.1" }
 # Drawing only: fonts, text layout and primitives. Never used for crypto.
 embedded-graphics = "0.8.2"
 
