@@ -8,6 +8,7 @@
   <img src="https://img.shields.io/badge/Wycheproof-3280%2F3280-CC9130?style=flat-square&labelColor=0F1419" alt="Wycheproof: 3280 of 3280 cases">
   <img src="https://img.shields.io/badge/no__std-yes-CC9130?style=flat-square&labelColor=0F1419" alt="no_std">
   <img src="https://img.shields.io/badge/license-MIT%20%2F%20Apache--2.0-CC9130?style=flat-square&labelColor=0F1419" alt="License: MIT or Apache-2.0">
+  <a href="https://doi.org/10.5281/zenodo.25757733"><img src="https://img.shields.io/badge/DOI-10.5281%2Fzenodo.25757733-CC9130?style=flat-square&labelColor=0F1419" alt="DOI: 10.5281/zenodo.25757733"></a>
 </p>
 
 # qoima
