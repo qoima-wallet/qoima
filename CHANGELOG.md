@@ -26,9 +26,20 @@ change formats and APIs.
   15 KiB pixel buffer. Every screen has a PNG snapshot test.
 - `qoima-sim device`: the same screens on the desktop, driven by a script
   of button presses, with a directory as the card and PNG screenshots.
+- `qoima-sd`: PSBT files on a FAT16 or FAT32 microSD card, through
+  embedded-sdmmc. The partition table and boot sector are checked before
+  use. Listing and reading never write to the card. A failed block
+  access fails the whole operation, and a written file only counts as
+  saved once it reads back the same. Tested against FAT images with the
+  card missing, pulled or tearing a block at every write, losing writes,
+  failing reads, and damaged at random.
 
 ### Changed
 
+- embedded-sdmmc is built without overflow checks in every profile. It
+  does arithmetic on values read from the card, and with the checks on a
+  damaged card could panic the device. Block numbers that wrap land
+  outside the card, and `qoima-sd` refuses them.
 - Review screens list each output as one item (amount, owner, address),
   so a display can keep an output on one page.
 - Device Argon2id settings are 256 KiB and 24 passes (16 before). Vaults
