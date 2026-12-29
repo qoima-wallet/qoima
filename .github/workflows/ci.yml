@@ -80,6 +80,7 @@ jobs:
       - run: cargo build -p qoima-storage --target thumbv8m.main-none-eabihf --locked
       - run: cargo build -p qoima-transport --target thumbv8m.main-none-eabihf --locked
       - run: cargo build -p qoima-ui --target thumbv8m.main-none-eabihf --locked
+      - run: cargo build -p qoima-sd --target thumbv8m.main-none-eabihf --locked
 
   dependencies:
     runs-on: ubuntu-24.04
@@ -119,6 +120,13 @@ jobs:
             echo "$tree"
             test "$(printf '%s\n' "$tree" | grep -cv "$allowed")" -eq 0
           done
+      - name: qoima-sd adds only embedded-sdmmc and its dependencies
+        run: |
+          ui='qoima-\(sd\|ui\|storage\|transport\|core\|crypto\)\|embedded-graphics\|embedded-graphics-core\|az\|byteorder\|float-cmp\|micromath\|num-traits'
+          sd='embedded-sdmmc\|embedded-sdmmc-types\|embedded-hal\|embedded-io\|arbitrary-int\|bitbybit\|bitflags\|hash32\|heapless\|hex-literal\|stable_deref_trait\|thiserror\|thiserror-impl\|proc-macro2\|quote\|syn\|unicode-ident'
+          tree=$(cargo tree -e normal -p qoima-sd --all-features --prefix none --locked)
+          echo "$tree"
+          test "$(printf '%s\n' "$tree" | grep -cv "^\($ui\|$sd\) ")" -eq 0
 
   msrv:
     runs-on: ubuntu-24.04
@@ -127,7 +135,7 @@ jobs:
         with:
           persist-credentials: false
       - run: rustup toolchain install 1.88 --profile minimal && rustup default 1.88
-      - run: cargo build -p qoima-crypto -p qoima-core -p qoima-storage -p qoima-transport -p qoima-ui -p qoima-sim --all-features --locked
+      - run: cargo build -p qoima-crypto -p qoima-core -p qoima-storage -p qoima-transport -p qoima-ui -p qoima-sim -p qoima-sd --all-features --locked
 
   fuzz-build:
     runs-on: ubuntu-24.04

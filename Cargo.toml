@@ -32,3 +32,22 @@ opt-level = 1
 overflow-checks = true
 # Keep cargo from calling rust-objcopy to strip debug info on macOS.
 strip = "none"
+
+# embedded-sdmmc computes block numbers from values read off the card and
+# is written for wrapping arithmetic. With overflow checks a damaged or
+# hostile card could panic the device; wrapped results land outside the
+# card and qoima-sd refuses them (see crates/qoima-sd/src/lib.rs).
+[profile.release.package.embedded-sdmmc]
+overflow-checks = false
+[profile.release.package.embedded-sdmmc-types]
+overflow-checks = false
+[profile.dev.package.embedded-sdmmc]
+overflow-checks = false
+[profile.dev.package.embedded-sdmmc-types]
+overflow-checks = false
+[profile.test.package.embedded-sdmmc]
+overflow-checks = false
+debug-assertions = false
+[profile.test.package.embedded-sdmmc-types]
+overflow-checks = false
+debug-assertions = false

@@ -1071,6 +1071,9 @@ version = "0.1.0"
 dependencies = [
  "embedded-sdmmc",
  "fatfs",
+ "qoima-core",
+ "qoima-crypto",
+ "qoima-storage",
  "qoima-ui",
 ]
 

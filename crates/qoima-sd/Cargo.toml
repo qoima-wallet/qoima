@@ -16,5 +16,8 @@ embedded-sdmmc = { version = "0.10.0", default-features = false }
 workspace = true
 
 [dev-dependencies]
+qoima-core = { path = "../qoima-core" }
+qoima-crypto = { path = "../qoima-crypto", features = ["alloc"] }
+qoima-storage = { path = "../qoima-storage" }
 # Formats the FAT test images independently of embedded-sdmmc.
 fatfs = { version = "0.3.6", default-features = false, features = ["std", "alloc"] }
