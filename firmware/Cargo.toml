@@ -1,6 +1,6 @@
 [package]
 name = "qoima-firmware"
-description = "qoima firmware for the RP2350 (skeleton: boots and runs the self-tests)"
+description = "qoima firmware for the RP2350 on a Pico 2 with the Pico Display Pack 2.0"
 version = "0.1.0"
 edition = "2024"
 rust-version = "1.88"
@@ -17,12 +17,17 @@ qoima-crypto = { path = "../crates/qoima-crypto", features = ["alloc"] }
 qoima-core = { path = "../crates/qoima-core" }
 qoima-storage = { path = "../crates/qoima-storage" }
 qoima-transport = { path = "../crates/qoima-transport" }
+qoima-ui = { path = "../crates/qoima-ui" }
+qoima-sd = { path = "../crates/qoima-sd" }
 
-embassy-rp = { version = "0.10.0", features = ["rp235xa", "critical-section-impl"] }
+embassy-rp = { version = "0.10.0", features = ["rp235xa", "critical-section-impl", "time-driver"] }
+embassy-time = "0.5.2"
+embedded-hal = "1.0.0"
+# The SD protocol over SPI; the FAT side goes through qoima-sd.
+embedded-sdmmc = { version = "0.10.0", default-features = false }
 cortex-m = "0.7.7"
 cortex-m-rt = "0.7.5"
 embedded-alloc = "0.7.0"
-panic-halt = "1.0.0"
 
 [profile.release]
 opt-level = "s"
@@ -33,3 +38,14 @@ overflow-checks = true
 
 [profile.dev]
 opt-level = "s"
+
+# As in the main workspace: embedded-sdmmc does arithmetic on card data
+# and expects it to wrap (crates/qoima-sd/src/lib.rs).
+[profile.release.package.embedded-sdmmc]
+overflow-checks = false
+[profile.release.package.embedded-sdmmc-types]
+overflow-checks = false
+[profile.dev.package.embedded-sdmmc]
+overflow-checks = false
+[profile.dev.package.embedded-sdmmc-types]
+overflow-checks = false

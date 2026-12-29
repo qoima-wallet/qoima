@@ -159,6 +159,12 @@ The hash only detects copies that were not completely written. It is not
 a MAC: anyone who can write the flash can write a valid copy. The records
 inside are authenticated on their own (see above).
 
+In a development build the configuration blob holds the device secret
+until OTP provisioning exists (`docs/otp.md`): the 8 bytes `QOIMADS1`,
+then the 32-byte secret, 40 bytes in all. The firmware creates it on the
+first boot and never replaces it once a key blob exists
+(`qoima_storage::flash::development_secret`).
+
 The vault image is a 4-byte item count, then for each item a type byte
 (`01` key blob, `02` entry), a 4-byte id (0 for the key blob), a 4-byte
 length and that many bytes. Items are sorted by type and id, appear once,

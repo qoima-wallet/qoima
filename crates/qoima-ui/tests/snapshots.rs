@@ -356,6 +356,34 @@ fn damaged_screen(s: &mut Shots) {
     s.take("damaged", &d.view());
 }
 
+/// The firmware's boot screens.
+fn boot_screens(s: &mut Shots) {
+    use qoima_ui::boot::{self, BootInfo, StoreState};
+    s.take("boot_selftests", &boot::starting("0.1.0"));
+    let info = BootInfo {
+        version: "0.1.0",
+        stack_bytes: 9_000,
+        stack_size: 32 * 1024,
+        store: StoreState::Ok,
+        secret_created: false,
+    };
+    s.take("boot_summary", &boot::summary(&info));
+    s.take("boot_summary_new", &boot::summary(&BootInfo { store: StoreState::Empty, secret_created: true, ..info }));
+    s.take("boot_selftest_failed", &boot::halted("Self-test failed", &["Failed: known-answer tests"]));
+    s.take(
+        "boot_secret_missing",
+        &boot::halted(
+            "Device secret missing",
+            &[
+                "There is a vault but no device",
+                "secret in flash, so the vault",
+                "cannot be opened. See",
+                "docs/bring-up.md.",
+            ],
+        ),
+    );
+}
+
 /// Six key screens on one image for the README, two columns.
 const GALLERY: [&str; 6] = ["enter_pin", "review_1", "review_3", "confirm_hold", "signed_qr", "vault_bank"];
 
@@ -386,6 +414,7 @@ fn every_screen_matches_its_snapshot() {
     refusal_screens(&mut s);
     account_and_vault_screens(&mut s);
     damaged_screen(&mut s);
+    boot_screens(&mut s);
     if let Err(e) = gallery(&s) {
         s.failures.push(e);
     }

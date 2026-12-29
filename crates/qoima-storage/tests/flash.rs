@@ -7,7 +7,10 @@ use proptest::prelude::*;
 use qoima_crypto::drbg::HmacDrbg;
 use qoima_storage::device::{Device, Error, Settings, Slot, Store, StoreError};
 use qoima_storage::entry::{Entry, SeedNetwork};
-use qoima_storage::flash::{AbStore, Cut, Flash, FlashStore, Health, Layout, Region, SECTOR_SIZE, SimFlash, Tear};
+use qoima_storage::flash::{
+    AbStore, Cut, DEV_SECRET_MAGIC, Flash, FlashStore, Health, Layout, Region, SECTOR_SIZE, SecretError, SimFlash,
+    Tear, development_secret,
+};
 use qoima_storage::format::{self, KdfParams};
 use qoima_storage::otp::{MonotonicCounter, SimOtp, Thermometer};
 use qoima_storage::{Text, Unlocked};
@@ -488,4 +491,85 @@ fn flash_trait_rejects_misaligned_operations() {
     f.program_page(0, &[0xf0; 256]).unwrap();
     f.read(0, &mut b).unwrap();
     assert_eq!(b, [0; 4], "programming only clears bits");
+}
+
+#[test]
+fn development_secret_is_created_once_and_kept() {
+    let mut store = open(blank());
+    let (a, created) = development_secret(&mut store, &mut rng(1)).unwrap();
+    assert!(created);
+    assert_ne!(*a, [0; 32]);
+    let flash = store.into_flash();
+    let mut store = open(flash);
+    let (b, created) = development_secret(&mut store, &mut rng(2)).unwrap();
+    assert!(!created);
+    assert_eq!(*a, *b);
+
+    // A wipe keeps it: the configuration store is not touched.
+    let mut dev = Device::new(store);
+    dev.initialize(b"2468", &a, &fast(3), &mut rng(3)).unwrap();
+    dev.wipe().unwrap();
+    let mut store = dev.into_store();
+    assert_eq!(*development_secret(&mut store, &mut rng(4)).unwrap().0, *a);
+}
+
+#[test]
+fn development_secret_is_never_replaced_under_a_vault() {
+    let mut store = open(blank());
+    store.set_config(b"something else").unwrap();
+    assert_eq!(development_secret(&mut store, &mut rng(1)).err(), Some(SecretError::Malformed));
+    let mut bad = DEV_SECRET_MAGIC.to_vec();
+    bad.extend_from_slice(&[1; 31]);
+    store.set_config(&bad).unwrap();
+    assert_eq!(development_secret(&mut store, &mut rng(1)).err(), Some(SecretError::Malformed));
+
+    // A key blob without a secret: refuse rather than make a new one.
+    let mut dev = Device::new(open(blank()));
+    dev.initialize(b"2468", &[9; 32], &fast(3), &mut rng(3)).unwrap();
+    let mut store = dev.into_store();
+    assert_eq!(development_secret(&mut store, &mut rng(1)).err(), Some(SecretError::Missing));
+}
+
+/// The secret `development_secret` draws from `rng(tag)`.
+fn expected(tag: u8) -> [u8; 32] {
+    let mut out = [0; 32];
+    qoima_storage::device::Rng::fill(&mut rng(tag), &mut out);
+    out
+}
+
+#[test]
+fn development_secret_survives_a_cut_while_it_is_created() {
+    let mut steps = 0;
+    for tear in tears() {
+        for at in 0.. {
+            let mut flash = blank();
+            flash.cut(Cut { at, tear });
+            let mut store = open(flash);
+            let first = development_secret(&mut store, &mut rng(1));
+            let mut flash = store.into_flash();
+            let finished = !flash.is_off();
+            flash.power_on();
+            let mut store = open(flash);
+            let (again, created) = development_secret(&mut store, &mut rng(2)).unwrap();
+            match first {
+                // Done before the cut: the same secret comes back.
+                Ok((s, _)) => {
+                    assert!(finished && !created);
+                    assert_eq!(*s, expected(1));
+                    assert_eq!(*again, expected(1));
+                }
+                // Cut part way: the first secret landed whole, or there
+                // was none and the second boot made its own.
+                Err(_) => assert!(
+                    (!created && *again == expected(1)) || (created && *again == expected(2)),
+                    "cut at {at} {tear:?}"
+                ),
+            }
+            steps += 1;
+            if finished {
+                break;
+            }
+        }
+    }
+    tally("power cuts while the development secret is created", steps);
 }
