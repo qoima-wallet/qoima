@@ -7,6 +7,14 @@ authors:
     family-names: Amandykov
     alias: amandykovxd
     orcid: "https://orcid.org/0009-0000-2497-1993"
+doi: "10.5281/zenodo.25757733"
+identifiers:
+  - type: doi
+    value: "10.5281/zenodo.25757733"
+    description: "Concept DOI: all versions, resolves to the latest"
+  - type: doi
+    value: "10.5281/zenodo.25757734"
+    description: "qoima 0.2.1"
 repository-code: "https://github.com/qoima-wallet/qoima"
 url: "https://github.com/qoima-wallet/qoima"
 abstract: >-
