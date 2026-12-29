@@ -47,6 +47,12 @@ change formats and APIs.
   saved once it reads back the same. Tested against FAT images with the
   card missing, pulled or tearing a block at every write, losing writes,
   failing reads, and damaged at random.
+- `docs/bring-up.md`: parts, wiring with pin numbers, flashing, and the
+  checks for the first boot and for power cuts on the board.
+- A device verification report (`docs/reports/qoima-device-verification.pdf`,
+  `tools/report/device_report.py`): RAM budget, Argon2id timing
+  estimate, power-cut and microSD fault counts, screens and firmware
+  size.
 
 ### Changed
 

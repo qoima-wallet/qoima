@@ -20,11 +20,12 @@ design claim backed by tests, not a guarantee.
 - The online computer or phone is hostile. It can send any PSBT, any QR
   code, any number of frames. It never receives secret data, only PSBTs,
   signatures and public keys.
-- There is no data link apart from QR codes (and, later, a microSD card).
-  No USB data, no radio.
+- There is no data link apart from QR codes and the microSD card, which
+  carries unsigned and signed PSBTs only. No USB data, no radio.
 - The PIN is the only secret the user types. The device secret is
-  32 random bytes that never leave the device (on the RP2350, OTP memory;
-  in the simulator, a file next to the data, which protects nothing).
+  32 random bytes that never leave the device (on the RP2350, OTP memory
+  once provisioning exists, until then the flash; in the simulator, a file
+  next to the data, which protects nothing).
 
 ## Against a hostile host
 
@@ -78,12 +79,14 @@ The RAM budget, from `firmware/memory.x` and `firmware/src/budget.rs`:
 | SRAM0 to SRAM7, used by the firmware | 512 KiB |
 | Stack, top of RAM, MSPLIM set to its bottom | 32 KiB |
 | Heap | 416 KiB |
-| Other statics | under 1 KiB now; the display adds a 15 KiB strip buffer |
+| Other statics | 380 bytes; the 15 KiB display band and the vault live on the heap |
 | Argon2id work area at unlock | 256 KiB of the heap, 160 KiB left over |
 
 The linker refuses a layout where the statics reach the stack, a
-compile-time check keeps at least 128 KiB of heap beside the work area,
-and the boot self-test allocates the work area once.
+compile-time check keeps room beside the work area for the display band
+and a full vault (two 64 KiB copies), and the boot self-test allocates
+the work area once. The static stack estimate of the firmware is 15.3 KiB
+of the 32 KiB (`tools/firmware/size_report.py`, direct calls only).
 
 Why 256 KiB is enough here:
 
@@ -96,9 +99,9 @@ Why 256 KiB is enough here:
   second, so the million six-digit PINs take about 12 days.
 - Argon2id carries the load only when flash and the device secret are
   both read out. Then each PIN guess costs 6,144 block computations over
-  256 KiB. Our own code does the whole derivation in 2.2 ms on one core
+  256 KiB. Our own code does the whole derivation in 1.6 ms on one core
   of the development machine (Apple M4), so all one million six-digit
-  PINs take about 40 minutes there, and optimised crackers are faster.
+  PINs take under half an hour there, and optimised crackers are faster.
   Against that attacker only a long PIN or passphrase helps.
 
 More memory would leave too little heap for the rest of the firmware;
@@ -117,9 +120,10 @@ The RP2350 is not on the bench yet, so the time is an estimate:
 - 256 KiB and 24 passes are 6,144 blocks: **0.8 to 1.2 s, about 0.9 s
   expected**, plus about 0.1 s of flash writes for the failure counter.
 - On the host, `cargo run --release -p qoima-storage --example
-  kdf_timing` measures the same derivation at 2.2 ms. The estimate is
-  about 430 times slower, which fits a clock 29 times lower, 32-bit
-  instead of 64-bit arithmetic and an in-order core.
+  kdf_timing -- 256 24 24 24` measures the same derivation at 1.6 ms
+  once the clock has ramped up (the first, cold runs take up to 3.5 ms).
+  The estimate is about 580 times slower, which fits a clock 29 times
+  lower, 32-bit instead of 64-bit arithmetic and an in-order core.
 
 The model assumes the code stays in the 16 KiB XIP cache and that SRAM
 has no wait states. The bring-up checklist measures the real time.
@@ -188,5 +192,28 @@ example while reading a line of input), are not erased.
   flash dump is enough for an offline PIN search.
 - The simulator's device secret is a plain file. The simulator is for
   testing the flows, not for holding real funds.
-- The firmware is a skeleton: it boots and runs self-tests. Display,
-  buttons, camera or microSD input and flash storage are not written yet.
+
+## Not done yet
+
+- Nothing has run on a board. The firmware builds in CI and its parts
+  are tested on the host; the display, card, flash and TRNG drivers are
+  checked with `docs/bring-up.md` once the board is here.
+- No OTP code: the device secret is in flash, and the failure counter
+  can be rolled back by rewriting flash (see above).
+- No secure boot or signed firmware, and the SWD debug port is open.
+  Anyone holding the device can read the flash, device secret included,
+  or load other firmware.
+- The unlock time is an estimate, not a measurement.
+- The device creates a wallet but cannot restore one from words, and
+  vault entries cannot be added on the device yet.
+- The card is read with embedded-sdmmc. `qoima-sd` checks the partition
+  table and boot sector first and bounds every block access, and the
+  crate's overflow checks are off so that bad values turn into errors.
+  A crafted card may still find a panic in it. A panic zeroes the heap
+  and the free stack, lights the red LED and stops; the last screen
+  stays visible until the device is unplugged. It never signs.
+- Only short (8.3) file names are read on the card.
+- Setup writes the key blob and the seed in two steps. A power cut
+  between them leaves a wallet without a seed, which asks for a wipe.
+- The UF2 image lacks the extra block for the RP2350-E10 erratum;
+  picotool loads the ELF if a board refuses the UF2.

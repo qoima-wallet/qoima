@@ -257,7 +257,8 @@ ROADMAP = [
     ("Bitcoin layer,", "PSBT review", "done"),
     ("Bitcoin Core", "end to end", "done"),
     ("Vault, QR codes,", "simulator", "done"),
-    ("RP2350", "firmware", "now"),
+    ("Pico 2", "firmware", "done"),
+    ("Board", "bring-up", "now"),
     ("Ethereum", "(EIP-712)", "next"),
     ("Shamir backups,", "multisig", "next"),
     ("Independent", "audit, 1.0", "next"),
@@ -286,7 +287,8 @@ def roadmap():
         lx = (880, 970, 1110)[i]
         body.append(node(lx, 58, state, r=8))
         body.append(text(lx + 16, 64, label, 16, MUTED))
-    xs = [108 + i * 152 for i in range(len(ROADMAP))]
+    step = (w - 2 * 108) / (len(ROADMAP) - 1)
+    xs = [round(108 + i * step) for i in range(len(ROADMAP))]
     y = 152
     body.append(f'<path d="M{xs[0]} {y} H{xs[-1]}" stroke="{HAIR}" stroke-width="2"/>')
     last_done = max(i for i, r in enumerate(ROADMAP) if r[2] == "done")
