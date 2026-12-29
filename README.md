@@ -25,8 +25,9 @@ Status: pre-release (0.x). An independent security audit is planned before 1.0.
 The cryptography, the Bitcoin layer (BIP-39/32/84, descriptors, PSBT review
 and signing), the encrypted storage with the bank vault, the QR transport
 (BC-UR with fountain codes, own QR encoder) and the desktop simulator are done.
-The RP2350 firmware boots and runs its self-tests; display, buttons and microSD
-come next.
+The firmware for the Pico 2 with its screen, buttons, flash store and microSD
+card is written and tested on the host, and waits for the board
+([bring-up](docs/bring-up.md)).
 
 ## Why qoima
 
@@ -61,6 +62,13 @@ transport speaks BC-UR (crypto-psbt, crypto-account), the format air-gapped
 wallets such as Sparrow use, and is checked against the Blockchain Commons
 vectors and the ur crate.
 
+## Screens
+
+<img src="docs/assets/screens.png" alt="Six device screens: PIN entry, two pages of a transaction review, hold to sign, the signed PSBT as an animated QR code, and a bank account from the vault" width="560">
+
+The simulator and the firmware draw these with the same code, and CI
+compares every screen with a PNG snapshot.
+
 ## Proof, not promises
 
 qoima writes its own cryptography, so it has to prove it. Every number here
@@ -72,12 +80,13 @@ comes from a run of the test suite.
 
 The full tables, with spec sections, vector sources and timing checks, are in
 the reports (PDF): [cryptography](docs/reports/qoima-crypto-verification.pdf),
-[Bitcoin layer](docs/reports/qoima-bitcoin-verification.pdf) and
-[storage and transport](docs/reports/qoima-storage-transport-verification.pdf).
+[Bitcoin layer](docs/reports/qoima-bitcoin-verification.pdf),
+[storage and transport](docs/reports/qoima-storage-transport-verification.pdf)
+and [device](docs/reports/qoima-device-verification.pdf).
 
 ## Roadmap
 
-<img src="docs/assets/roadmap.svg" alt="Done: cryptography core, Bitcoin layer and PSBT review, Bitcoin Core end to end, vault, QR codes and simulator. In progress: RP2350 firmware. Planned: Ethereum with EIP-712, Shamir backups and multisig, independent audit and 1.0" width="100%">
+<img src="docs/assets/roadmap.svg" alt="Done: cryptography core, Bitcoin layer and PSBT review, Bitcoin Core end to end, vault, QR codes and simulator, Pico 2 firmware. In progress: board bring-up. Planned: Ethereum with EIP-712, Shamir backups and multisig, independent audit and 1.0" width="100%">
 
 ## Try it
 
@@ -99,8 +108,8 @@ BITCOIND_EXE=$(sh e2e/fetch-bitcoind.sh e2e/target/bitcoind) cargo test --manife
 ```
 
 More: [threat model](docs/threat-model.md), [storage format](docs/format.md),
-[hardware plan](docs/hardware.md), [security policy](SECURITY.md),
-[changelog](CHANGELOG.md).
+[hardware plan](docs/hardware.md), [bring-up](docs/bring-up.md),
+[security policy](SECURITY.md), [changelog](CHANGELOG.md).
 
 ## Get in early
 
@@ -111,8 +120,8 @@ jump in:
 - **Break the crypto.** Read a primitive next to its spec and try to make it
   disagree with the reference libraries. Constant-time review is especially
   welcome.
-- **Bring up the hardware.** Embedded Rust on the RP2350: display, buttons,
-  microSD, secure boot.
+- **Bring up the hardware.** Flash a Pico 2 with the display pack and work
+  through [the checklist](docs/bring-up.md); then OTP and secure boot.
 - **Lend CPU time.** Run the fuzz targets for hours instead of minutes and
   report what falls out.
 - **Make the screen impossible to misread.** The review screen is where users

@@ -10,14 +10,15 @@ Prices are rough retail estimates in US dollars; check current prices before ord
 | Part | Why | Price |
 |---|---|---|
 | Raspberry Pi Pico 2 (RP2350A, 4 MiB flash) | Cortex-M33 at 150 MHz, 520 KiB RAM, OTP for the device secret, secure boot, TRNG, no radio | $5 |
-| 2.0" or 2.4" IPS display, 240x320, ST7789, SPI | Large enough to show an address and an animated QR code that a phone can read | $8 to $12 |
-| 4 tactile buttons (or a 5-way joystick) | Up, down, OK, back; no touch screen to keep the input path simple | $2 |
+| Pimoroni Pico Display Pack 2.0: 2.0" IPS, 320x240, ST7789, SPI | Large enough to show an address and an animated QR code that a phone can read. The firmware is written for this pack | $20 |
+| 4 buttons and an RGB LED, on the display pack | A, B, X, Y; no touch screen to keep the input path simple | - |
 | microSD socket breakout (SPI) | Input of PSBTs and output of signed PSBTs, see below | $2 |
 | 3.7 V LiPo cell with a charger board, or USB power only | Power. USB is used for power only; the data lines are not connected | $0 to $8 |
 | Perfboard, headers, wires | Assembly | $5 |
 | Camera module, OV2640 or GC0308 (later, optional) | QR input without a card | $6 to $10 |
 
-Without the camera the parts cost about $25 to $35.
+Without the camera the parts cost about $35 to $45. Wiring, flashing and
+the first-boot checklist are in `docs/bring-up.md`.
 
 ## Data in and out
 
@@ -57,6 +58,8 @@ seed or vault keys to it unencrypted.
   transparency log, so the device refuses firmware the owner did not
   build.
 - USB data lines are not connected on the board, so the device cannot be
-  reached over USB even by a bug.
+  reached over USB even by a bug. The Pico 2 module wires them to its USB
+  port for BOOTSEL flashing; the qoima firmware never turns the USB
+  controller on.
 - The RP2350 has no secure element. Physical attacks are discussed in
   `docs/threat-model.md`.

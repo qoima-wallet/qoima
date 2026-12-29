@@ -1,0 +1,394 @@
+{
+ "date": "2026-12-29",
+ "commit": "555609a08ba8",
+ "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+ "host": "aarch64-apple-darwin",
+ "cpu": "Apple M4",
+ "size": {
+  "flash_bytes": 265296,
+  "flash_region": 4046848,
+  "text_bytes": 209444,
+  "rodata_bytes": 55784,
+  "data_bytes": 68,
+  "bss_bytes": 312,
+  "heap_bytes": 425984,
+  "other_statics_bytes": 380,
+  "stack_bytes": 32768,
+  "ram_region": 524288,
+  "ram_free_bytes": 65156,
+  "stack_estimate_bytes": 15668,
+  "stack_main_bytes": 15472,
+  "stack_irq_bytes": 92,
+  "stack_irq_handler": "IO_IRQ_BANK0",
+  "indirect_calls_not_followed": 33,
+  "deepest_chain_length": 7,
+  "largest_frames_on_chain": [
+   {
+    "function": "qoima_storage::device::derive_kek",
+    "frame": 6608
+   },
+   {
+    "function": "qoima_firmware::__cortex_m_rt_main",
+    "frame": 3424
+   },
+   {
+    "function": "<qoima_ui::app::App<qoima_storage::flash::FlashStore<qoima_firmware...",
+    "frame": 2744
+   },
+   {
+    "function": "qoima_crypto::argon2::compress",
+    "frame": 2240
+   },
+   {
+    "function": "qoima_storage::device::wrap",
+    "frame": 368
+   }
+  ]
+ },
+ "cycles": {
+  "function_bytes": 3872,
+  "instructions_per_block": 18289,
+  "by_class": {
+   "alu": 10049,
+   "branch": 974,
+   "call": 6,
+   "load": 3112,
+   "load2": 24,
+   "mul": 1024,
+   "store": 2582,
+   "store2": 518
+  },
+  "clock_hz": 150000000,
+  "cases": [
+   {
+    "case": "optimistic",
+    "cycles_per_block": 19811,
+    "us_per_block": 132.07
+   },
+   {
+    "case": "expected",
+    "cycles_per_block": 22953,
+    "us_per_block": 153.02
+   },
+   {
+    "case": "pessimistic",
+    "cycles_per_block": 29031,
+    "us_per_block": 193.54
+   }
+  ],
+  "notes": [
+   "caller overhead: one memcpy of 1 KiB, one 64-bit division, about 80 instructions"
+  ]
+ },
+ "kdf": {
+  "m": 256,
+  "t": 24,
+  "p": 1,
+  "blocks": 6144,
+  "host_seconds": 0.001657,
+  "rounds": 12
+ },
+ "budget": {
+  "STACK_SIZE": 32768,
+  "HEAP_SIZE": 425984,
+  "VAULT_RAM": 131072,
+  "argon2": 262144,
+  "band": 15360
+ },
+ "suites": [
+  {
+   "suite": "src/lib.rs",
+   "passed": 2,
+   "failed": 0,
+   "ignored": 0,
+   "seconds": 0.0,
+   "crate": "qoima-storage"
+  },
+  {
+   "suite": "tests/device_kdf.rs",
+   "passed": 4,
+   "failed": 0,
+   "ignored": 0,
+   "seconds": 0.01,
+   "crate": "qoima-storage"
+  },
+  {
+   "suite": "tests/flash.rs",
+   "passed": 15,
+   "failed": 0,
+   "ignored": 0,
+   "seconds": 0.18,
+   "crate": "qoima-storage"
+  },
+  {
+   "suite": "tests/format_vectors.rs",
+   "passed": 2,
+   "failed": 0,
+   "ignored": 1,
+   "seconds": 0.0,
+   "crate": "qoima-storage"
+  },
+  {
+   "suite": "tests/storage.rs",
+   "passed": 14,
+   "failed": 0,
+   "ignored": 0,
+   "seconds": 0.02,
+   "crate": "qoima-storage"
+  },
+  {
+   "suite": "src/lib.rs",
+   "passed": 9,
+   "failed": 0,
+   "ignored": 0,
+   "seconds": 0.0,
+   "crate": "qoima-ui"
+  },
+  {
+   "suite": "tests/flow.rs",
+   "passed": 16,
+   "failed": 0,
+   "ignored": 0,
+   "seconds": 0.04,
+   "crate": "qoima-ui"
+  },
+  {
+   "suite": "tests/qr.rs",
+   "passed": 2,
+   "failed": 0,
+   "ignored": 0,
+   "seconds": 0.56,
+   "crate": "qoima-ui"
+  },
+  {
+   "suite": "tests/snapshots.rs",
+   "passed": 1,
+   "failed": 0,
+   "ignored": 0,
+   "seconds": 0.1,
+   "crate": "qoima-ui"
+  },
+  {
+   "suite": "src/lib.rs",
+   "passed": 0,
+   "failed": 0,
+   "ignored": 0,
+   "seconds": 0.0,
+   "crate": "qoima-sd"
+  },
+  {
+   "suite": "tests/fat.rs",
+   "passed": 17,
+   "failed": 0,
+   "ignored": 0,
+   "seconds": 0.89,
+   "crate": "qoima-sd"
+  },
+  {
+   "crate": "qoima-sim",
+   "suite": "tests/device.rs",
+   "passed": 2,
+   "failed": 0,
+   "ignored": 0,
+   "seconds": 0.0
+  }
+ ],
+ "powercut": [
+  {
+   "what": "power cuts while the development secret is created",
+   "cases": 20
+  },
+  {
+   "what": "PIN counter: cut at every step of 8 unlock attempts, 10 outcomes each",
+   "cases": 190
+  },
+  {
+   "what": "A/B store: cut at every step of 11 writes, 10 outcomes each",
+   "cases": 2110
+  },
+  {
+   "what": "Device scenario (18 store writes, 85 flash steps): cut at every step, 10 outcomes each",
+   "cases": 850
+  }
+ ],
+ "tallies": [
+  {
+   "area": "SD card",
+   "source": "damaged or unsupported card layouts refused",
+   "passed": 14
+  },
+  {
+   "area": "SD card",
+   "source": "card failing at each block read of a file",
+   "passed": 169
+  },
+  {
+   "area": "SD card",
+   "source": "randomly damaged images, no panic or hang",
+   "passed": 20000
+  },
+  {
+   "area": "SD card",
+   "source": "acknowledged writes lost from each block on",
+   "passed": 124
+  },
+  {
+   "area": "SD card",
+   "source": "card pulled or block torn at each block write of a save",
+   "passed": 248
+  },
+  {
+   "area": "Device KDF",
+   "source": "Argon2id m=256 t=24 p=1 and HMAC, against RustCrypto",
+   "passed": 3
+  },
+  {
+   "area": "Storage format",
+   "source": "qoima vectors, read with RustCrypto",
+   "passed": 6
+  },
+  {
+   "area": "Storage format",
+   "source": "qoima vectors, reproduced",
+   "passed": 6
+  },
+  {
+   "area": "Screens",
+   "source": "rendered QR frames decoded by rqrr",
+   "passed": 36
+  },
+  {
+   "area": "Screens",
+   "source": "UR parts within QR version 9 at 4 px per module",
+   "passed": 1572
+  },
+  {
+   "area": "Screens",
+   "source": "snapshots compared, full frame and bands",
+   "passed": 52
+  }
+ ],
+ "sd_tests": [
+  "lists_reads_and_writes_on_fat16_and_fat32",
+  "listing_and_reading_never_write",
+  "a_file_starting_outside_the_volume_is_refused",
+  "listing_is_bounded",
+  "missing_files_and_bad_names_are_not_found",
+  "huge_file_is_refused_before_its_data_is_read",
+  "no_card",
+  "a_loop_in_the_fat_ends_in_an_error",
+  "lost_writes_are_caught_by_the_read_back",
+  "a_read_that_fails_part_way_returns_nothing",
+  "sign_and_save_on_a_fat_card",
+  "what_is_signed_is_what_was_shown_even_if_the_card_changes",
+  "a_card_pulled_during_save_keeps_the_qr_and_saves_again",
+  "an_unreadable_card_signs_nothing"
+ ],
+ "sd_damage_runs_per_fs": 10000,
+ "screens": [
+  {
+   "group": "Boot",
+   "names": [
+    "boot_selftests",
+    "boot_summary",
+    "boot_summary_new",
+    "boot_selftest_failed",
+    "boot_secret_missing"
+   ]
+  },
+  {
+   "group": "Setup",
+   "names": [
+    "welcome",
+    "network",
+    "words_1",
+    "words_2",
+    "backup_hold",
+    "new_pin",
+    "new_pin_short",
+    "pins_differ",
+    "busy_setup"
+   ]
+  },
+  {
+   "group": "PIN entry and home",
+   "names": [
+    "enter_pin",
+    "enter_pin_short",
+    "enter_pin_retry",
+    "wrong_pin",
+    "wrong_pin_warning",
+    "erased",
+    "home"
+   ]
+  },
+  {
+   "group": "Card and review",
+   "names": [
+    "files",
+    "no_files",
+    "no_card",
+    "too_large",
+    "not_a_psbt",
+    "review_1",
+    "review_2",
+    "review_3",
+    "review_4",
+    "review_warning",
+    "refused"
+   ]
+  },
+  {
+   "group": "Signing and QR",
+   "names": [
+    "confirm",
+    "confirm_hold",
+    "busy_signing",
+    "not_signed",
+    "signed_qr",
+    "signed_qr_2",
+    "saved",
+    "not_saved"
+   ]
+  },
+  {
+   "group": "Account export",
+   "names": [
+    "account",
+    "account_qr"
+   ]
+  },
+  {
+   "group": "Vault",
+   "names": [
+    "vault",
+    "vault_empty",
+    "vault_bank",
+    "vault_bank_shown",
+    "vault_password"
+   ]
+  },
+  {
+   "group": "Wipe and damage",
+   "names": [
+    "wipe_warning",
+    "wipe_hold",
+    "busy_wipe",
+    "wiped",
+    "damaged"
+   ]
+  }
+ ],
+ "fuzz": [
+  {
+   "target": "flash_parse",
+   "runs": 24348735,
+   "seconds": 601,
+   "coverage": 850,
+   "features": 1296,
+   "corpus": 328,
+   "crashes": 0,
+   "seed_files": 317
+  }
+ ]
+}
