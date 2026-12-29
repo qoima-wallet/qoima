@@ -1,0 +1,25 @@
+{
+  "upload_type": "software",
+  "title": "qoima: an air-gapped Bitcoin signer with its own cryptography",
+  "creators": [
+    {
+      "name": "Amandykov, Magzhan",
+      "orcid": "0009-0000-2497-1993"
+    }
+  ],
+  "description": "An air-gapped Bitcoin signer with an encrypted vault for bank details, built for an RP2350 board. Its cryptography (SHA-2, RIPEMD-160, HMAC, PBKDF2, BLAKE2b, Argon2id, ChaCha20-Poly1305, secp256k1 ECDSA) is implemented from the specifications with no runtime dependencies and tested against Wycheproof, official vectors, libsecp256k1, RustCrypto and Bitcoin Core.",
+  "keywords": [
+    "bitcoin",
+    "hardware wallet",
+    "air-gapped signer",
+    "applied cryptography",
+    "secp256k1",
+    "psbt",
+    "argon2id",
+    "rust",
+    "no_std",
+    "rp2350"
+  ],
+  "license": "apache-2.0",
+  "notes": "Licensed under either of the MIT license or the Apache License 2.0, at your option."
+}
