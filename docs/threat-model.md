@@ -51,7 +51,10 @@ design claim backed by tests, not a guarantee.
   the data, as long as the device secret stays in OTP.
 - The failure counter is written before the PIN is checked and reset
   only after a correct PIN, so cutting power during the check costs an
-  attempt. After 10 wrong PINs in a row (configurable from 1 to 100) the
+  attempt. On the device the counter has its own flash store whose writes
+  are atomic (`docs/format.md`, "On flash"); tests cut the power at every
+  erase and program step, with the interrupted operation undone, done or
+  torn, and check that the counter never goes back. After 10 wrong PINs in a row (configurable from 1 to 100) the
   key blob is erased first, which alone makes every record unreadable,
   then the records.
 - Each record's type, id and format version are authenticated as
@@ -180,7 +183,9 @@ example while reading a line of input), are not erased.
 - The failure counter is stored next to the data. An attacker who can
   rewrite flash can restore an older counter and keep guessing on the
   device (each guess still pays for Argon2id). A monotonic counter in OTP
-  would close this; it is not written yet.
+  would close this; `docs/otp.md` has the design, the code is not written.
+- Until OTP provisioning exists, the device secret sits in flash, so a
+  flash dump is enough for an offline PIN search.
 - The simulator's device secret is a plain file. The simulator is for
   testing the flows, not for holding real funds.
 - The firmware is a skeleton: it boots and runs self-tests. Display,

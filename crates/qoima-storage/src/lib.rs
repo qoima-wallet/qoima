@@ -17,7 +17,9 @@
 //!   erased.
 //!
 //! [`device`] holds that logic over a [`device::Store`], [`format`] the byte
-//! layout, [`entry`] the contents of the records.
+//! layout, [`entry`] the contents of the records, [`flash`] a store on NOR
+//! flash that survives power cuts, and [`otp`] the interface for the
+//! device secret and a monotonic counter in one-time programmable memory.
 
 #![no_std]
 #![forbid(unsafe_code)]
@@ -26,7 +28,9 @@ extern crate alloc;
 
 pub mod device;
 pub mod entry;
+pub mod flash;
 pub mod format;
+pub mod otp;
 
 pub use device::{Device, Error, Slot, Store, Unlocked};
 pub use entry::{Entry, Kind, Text};
