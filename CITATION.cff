@@ -1,0 +1,33 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+type: software
+title: "qoima: an air-gapped Bitcoin signer with its own cryptography"
+authors:
+  - given-names: Magzhan
+    family-names: Amandykov
+    alias: amandykovxd
+    orcid: "https://orcid.org/0009-0000-2497-1993"
+repository-code: "https://github.com/qoima-wallet/qoima"
+url: "https://github.com/qoima-wallet/qoima"
+abstract: >-
+  An air-gapped Bitcoin signer with an encrypted vault for bank details, built
+  for an RP2350 board. Its cryptography (SHA-2, RIPEMD-160, HMAC, PBKDF2,
+  BLAKE2b, Argon2id, ChaCha20-Poly1305, secp256k1 ECDSA) is implemented from
+  the specifications with no runtime dependencies and tested against
+  Wycheproof, official vectors, libsecp256k1, RustCrypto and Bitcoin Core.
+keywords:
+  - bitcoin
+  - hardware wallet
+  - air-gapped signer
+  - applied cryptography
+  - secp256k1
+  - psbt
+  - argon2id
+  - rust
+  - no_std
+  - rp2350
+license:
+  - MIT
+  - Apache-2.0
+version: "0.1.0"
+date-released: "2026-12-24"
