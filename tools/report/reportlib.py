@@ -114,7 +114,8 @@ def host_info():
 
 
 CSS = """
-@page { size: A4; margin: 14mm 13mm; }
+@page { size: A4; margin: 14mm 13mm; background: #fff; }
+html, body { background: #fff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 body { font-family: -apple-system, 'Helvetica Neue', Arial, sans-serif; font-size: 10.5pt; color: #111; }
 h1 { font-size: 18pt; margin: 0 0 2pt 0; }
 h2 { font-size: 12.5pt; margin: 13pt 0 4pt 0; border-bottom: 0.6pt solid #888; padding-bottom: 1pt; }
